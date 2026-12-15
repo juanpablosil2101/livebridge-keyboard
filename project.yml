@@ -1,0 +1,130 @@
+name: LiveBridge
+options:
+  bundleIdPrefix: com.livebridge
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    IPHONEOS_DEPLOYMENT_TARGET: "18.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+targets:
+  LiveBridgeCore:
+    type: framework
+    platform: iOS
+    sources:
+      - path: Sources/LiveBridgeCore
+    dependencies:
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.livebridge.keyboard.core
+        MACH_O_TYPE: staticlib
+        SKIP_INSTALL: YES
+        DEFINES_MODULE: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        GENERATE_INFOPLIST_FILE: YES
+
+  LiveBridgeApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/LiveBridgeApp
+      - path: Resources/LiveBridgeLexicon.sqlite
+        buildPhase: resources
+        optional: true
+    info:
+      path: Config/LiveBridgeApp-Info.plist
+    dependencies:
+      - target: LiveBridgeCore
+        embed: false
+      - target: LiveBridgeKeyboard
+        embed: true
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.livebridge.keyboard
+        PRODUCT_NAME: LiveBridgeApp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: Config/LiveBridgeApp-Info.plist
+
+  LiveBridgeKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Sources/LiveBridgeKeyboard
+      - path: Resources/LiveBridgeLexicon.sqlite
+        buildPhase: resources
+        optional: true
+    info:
+      path: Config/LiveBridgeKeyboard-Info.plist
+    dependencies:
+      - target: LiveBridgeCore
+        embed: false
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.livebridge.keyboard.extension
+        PRODUCT_NAME: LiveBridgeKeyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        INFOPLIST_FILE: Config/LiveBridgeKeyboard-Info.plist
+
+  LiveBridgeCoreTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/LiveBridgeCoreTests
+      - path: Resources/LiveBridgeLexicon.sqlite
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: LiveBridgeApp
+      - target: LiveBridgeCore
+        embed: false
+      - sdk: libsqlite3.tbd
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.livebridge.keyboard.coretests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LiveBridgeApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LiveBridgeApp"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+  LiveBridgeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/LiveBridgeUITests
+    dependencies:
+      - target: LiveBridgeApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.livebridge.keyboard.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: LiveBridgeApp
+
+schemes:
+  LiveBridgeApp:
+    build:
+      targets:
+        LiveBridgeCore: all
+        LiveBridgeKeyboard: all
+        LiveBridgeApp: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - LiveBridgeCoreTests
+        - LiveBridgeUITests
+    archive:
+      config: Release
