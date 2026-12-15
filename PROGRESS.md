@@ -1,21 +1,24 @@
 # PROGRESS.md — Bitácora de Continuidad (LiveBridge Keyboard)
 
 ## Estado Global
-- **Fase Actual:** Fase 3 (`LiveBridgeKeyboard` UIInputViewController + `LiveBridgeApp` SwiftUI)
-- **Última Fase Completada:** Fase 2 — Diccionario SQLite FTS5 y Motor `LiveBridgeCore` `[DONE]`
-- **Modelo Activo Recomendado:** `Gemini Pro` (Agente 3 — Keyboard & SwiftUI Builder)
+- **Fase Actual:** Fase 4b — Verificación física en Mac (pipeline listo, no ejecutado)
+- **Última Fase Completada:** Fase 4 — QA local (auditoría 103/103 en verde) `[DONE]`
+- **Modelo Recomendado:** `Gemini Flash` (Agente 4 — QA & Build Verifier)
 
-## Métricas Verificadas de Fase 2
-- **Diccionario Offline:** `Resources/LiveBridgeLexicon.sqlite` — **6,719 entradas** en 10 dominios, **3.36 MB** (< 8 MB), latencia FTS5 promedio **0.123 ms**.
-- **Módulos `LiveBridgeCore`:** `LRUCache`, `DebounceController`, `SettingsStore`, `LexiconRepository`, `OfflineNLPContextEngine`, `TranslationEngine` (híbrido Apple + FTS5/NLP) y `SpeechEngine` + 5 archivos en `Tests/LiveBridgeCoreTests/`.
+## Métricas Verificadas
+- Léxico: 6,719 entradas · 3.36 MB · FTS5 < 5 ms · integrity ok.
+- `python Scripts/audit_project.py` → 103/103 (reglas de extensión, privacidad, project.yml, plists, scripts LF).
+- Sin evidencia todavía de `xcodebuild` / `simctl`: el host actual es Windows.
 
 ## Hitos por Fase
-- [x] **Fase 0:** Reglas `.agent/rules/ios-architecture.md`, `.agent/workflows/resume-quota.md`, `AGENTS.md`, `.gitattributes` (LF) y `task.md`.
-- [x] **Fase 1:** `implementation_plan.md`, `ARCHITECTURE.md`, `Docs/SPIKE_TRANSLATION_EXTENSION.md`, `project.yml` y skeleton de 5 targets.
-- [x] **Fase 2:** `Scripts/build_lexicon.py`, `Resources/LiveBridgeLexicon.sqlite` (3.36 MB) y `Sources/LiveBridgeCore/` + `Tests/LiveBridgeCoreTests/`.
-- [ ] **Fase 3:** `LiveBridgeKeyboard` (QWERTY ES + Ñ/acentos + barra Top/Bottom + inspector `?` + TTS + bloqueo `isSecureTextEntry`) y `LiveBridgeApp` (Onboarding + Idiomas `.translationTask` + Ajustes + Sandbox `390×844 pt`).
-- [ ] **Fase 4:** `LiveBridgeUITests`, `Scripts/mac_qa_pipeline.sh`, auditoría integral y `QA_REPORT.md` + `walkthrough.md`.
-- [ ] **Fase 5:** Checklist de 6 pasos USB + `xcrun devicectl` para iPhone 14 físico.
+- [x] **Fase 0:** Reglas, workflow resume-quota, AGENTS.md, .gitattributes LF.
+- [x] **Fase 1:** Plan, ARCHITECTURE.md, Spike Translation, project.yml, Info.plists.
+- [x] **Fase 2:** build_lexicon.py + SQLite FTS5 + LiveBridgeCore + 5 suites de unit tests.
+- [x] **Fase 3:** LiveBridgeKeyboard (6 archivos) + LiveBridgeApp (6 archivos). Corregidos: skeletons duplicados, SWIFT_VERSION, plists sobrescritos por XcodeGen, Core duplicado en tests.
+- [x] **Fase 4 (local):** LiveBridgeUITests (7), mac_qa_pipeline.sh, deploy_iphone14.sh, audit_project.py, QA_REPORT.md.
+- [ ] **Fase 4b (Mac):** `bash Scripts/mac_qa_pipeline.sh` en verde.
+- [ ] **Fase 5:** Despliegue en el iPhone 14 por USB (checklist de 6 pasos en el walkthrough).
 
 ## Próximo Paso Atómico
-Implementar `Sources/LiveBridgeKeyboard/` completo y `Sources/LiveBridgeApp/` completo optimizados para iPhone 14 (`390×844 pt`).
+En la Mac: `git clone` del repo → `bash Scripts/mac_qa_pipeline.sh`. Si falla el build, leer solo
+la salida filtrada de `/tmp/build.log`, corregir el archivo indicado, volver a correr y hacer commit en verde.
