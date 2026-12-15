@@ -9,7 +9,7 @@ options:
 
 settings:
   base:
-    SWIFT_VERSION: "5.10"
+    SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "18.0"
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGN_STYLE: Automatic
@@ -42,8 +42,6 @@ targets:
       - path: Resources/LiveBridgeLexicon.sqlite
         buildPhase: resources
         optional: true
-    info:
-      path: Config/LiveBridgeApp-Info.plist
     dependencies:
       - target: LiveBridgeCore
         embed: false
@@ -54,7 +52,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.livebridge.keyboard
         PRODUCT_NAME: LiveBridgeApp
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: Config/LiveBridgeApp-Info.plist
 
   LiveBridgeKeyboard:
@@ -65,8 +62,6 @@ targets:
       - path: Resources/LiveBridgeLexicon.sqlite
         buildPhase: resources
         optional: true
-    info:
-      path: Config/LiveBridgeKeyboard-Info.plist
     dependencies:
       - target: LiveBridgeCore
         embed: false
@@ -88,7 +83,6 @@ targets:
         buildPhase: resources
         optional: true
     dependencies:
-      - target: LiveBridgeApp
       - target: LiveBridgeCore
         embed: false
       - sdk: libsqlite3.tbd
@@ -96,8 +90,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.livebridge.keyboard.coretests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LiveBridgeApp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LiveBridgeApp"
-        BUNDLE_LOADER: "$(TEST_HOST)"
 
   LiveBridgeUITests:
     type: bundle.ui-testing
