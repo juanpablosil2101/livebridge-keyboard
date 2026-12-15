@@ -1,0 +1,23 @@
+# Xcode & XcodeGen generated artifacts
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+build/
+.build/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# macOS & Windows OS files
+.DS_Store
+Thumbs.db
+
+# Python cache
+__pycache__/
+*.py[cod]
+.venv/
+
+# Temporary logs
+/tmp/
+*.log
