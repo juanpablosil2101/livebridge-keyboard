@@ -79,7 +79,7 @@ if [ -n "$APP_PATH" ]; then
   sleep 4
   PID=$(xcrun simctl spawn "$SIM_UDID" launchctl list 2>/dev/null | grep com.livebridge.keyboard | awk '{print $1}' | head -n 1)
   if [ -n "$PID" ] && [ "$PID" != "-" ]; then
-    footprint "$PID" 2>/dev/null | grep -E "phys_footprint:|Footprint" | head -n 2 || echo "footprint tool unavailable (use Instruments on device)"
+    footprint "$PID" 2>/dev/null | tee /tmp/host_footprint.log | grep -E "phys_footprint:|Footprint" | head -n 2 || echo "footprint tool unavailable (use Instruments on device)"
   fi
   echo "Note: keyboard extension RAM (< 35 MB) must be confirmed on the physical iPhone 14 via Xcode > Debug Navigator."
 fi
@@ -93,7 +93,6 @@ APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -path "*$CONFIG-iphonesimu
 xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
 xcrun simctl install "$SIM_UDID" "$APP_PATH"
 xcrun simctl spawn "$SIM_UDID" defaults write -g AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "$KB_ID"
-xcrun simctl shutdown "$SIM_UDID" && xcrun simctl boot "$SIM_UDID" && xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
 
 # Simulator processes are host processes: sample the extension while the test types.
 ( while true; do
@@ -104,8 +103,17 @@ xcrun simctl shutdown "$SIM_UDID" && xcrun simctl boot "$SIM_UDID" && xcrun simc
     sleep 2
   done ) > /tmp/keyboard_memory.log 2>/dev/null &
 SAMPLER=$!
-rm -rf /tmp/keyboard.xcresult /tmp/keyboard-shots; mkdir -p /tmp/keyboard-shots
-if xcodebuild "${BUILD_FLAGS[@]}" -destination "$DEST" -resultBundlePath /tmp/keyboard.xcresult -only-testing:LiveBridgeUITests/KeyboardExtensionUITests test-without-building > /tmp/keyboard.log 2>&1; then
+keyboard_test() {
+  rm -rf /tmp/keyboard.xcresult /tmp/keyboard-shots; mkdir -p /tmp/keyboard-shots
+  xcodebuild "${BUILD_FLAGS[@]}" -destination "$DEST" -resultBundlePath /tmp/keyboard.xcresult -only-testing:LiveBridgeUITests/KeyboardExtensionUITests test-without-building > /tmp/keyboard.log 2>&1
+}
+keyboard_test; KB_STATUS=$?
+if [ "$KB_STATUS" -ne 0 ] && grep -q "keyboard did not appear" /tmp/keyboard.log; then
+  echo "Keyboard list not refreshed yet -> rebooting the simulator once"
+  xcrun simctl shutdown "$SIM_UDID" && xcrun simctl boot "$SIM_UDID" && xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
+  keyboard_test; KB_STATUS=$?
+fi
+if [ "$KB_STATUS" -eq 0 ]; then
   echo "KEYBOARD TEST PASSED: $(grep -cE "Test Case .* passed" /tmp/keyboard.log)"
 else
   filter /tmp/keyboard.log; FAIL=1
