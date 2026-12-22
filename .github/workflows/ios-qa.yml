@@ -17,7 +17,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [unit, ui, keyboard]
+        include:
+          - { stage: keyboard, config: Release }
+          - { stage: unit, config: Debug }
+          - { stage: ui, config: Debug }
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -26,6 +29,7 @@ jobs:
         run: bash Scripts/mac_qa_pipeline.sh
         env:
           STAGES: ${{ matrix.stage }}
+          CONFIG: ${{ matrix.config }}
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4

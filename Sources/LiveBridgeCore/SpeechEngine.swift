@@ -11,11 +11,19 @@ public final class SpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizer
     @Published public private(set) var isSpeaking: Bool = false
     @Published public private(set) var activeMode: SpeechSpeedMode? = nil
 
-    private let synthesizer = AVSpeechSynthesizer()
+    /// Created on first playback so an idle keyboard does not pay for the speech stack.
+    private var synthesizer: AVSpeechSynthesizer?
 
     public override init() {
         super.init()
-        synthesizer.delegate = self
+    }
+
+    private func loadSynthesizer() -> AVSpeechSynthesizer {
+        if let synthesizer { return synthesizer }
+        let created = AVSpeechSynthesizer()
+        created.delegate = self
+        synthesizer = created
+        return created
     }
 
     // MARK: - Voice Discovery & Hierarchical Selection
@@ -102,6 +110,7 @@ public final class SpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizer
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
+        let synthesizer = loadSynthesizer()
         if synthesizer.isSpeaking || synthesizer.isPaused {
             synthesizer.stopSpeaking(at: .immediate)
         }
@@ -125,6 +134,7 @@ public final class SpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizer
     }
 
     public func stop() {
+        guard let synthesizer else { return }
         if synthesizer.isSpeaking || synthesizer.isPaused {
             synthesizer.stopSpeaking(at: .immediate)
         }
@@ -141,7 +151,7 @@ public final class SpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizer
     ) {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            if !self.synthesizer.isSpeaking {
+            if self.synthesizer?.isSpeaking != true {
                 self.isSpeaking = false
                 self.activeMode = nil
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
@@ -155,7 +165,7 @@ public final class SpeechEngine: NSObject, ObservableObject, AVSpeechSynthesizer
     ) {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            if !self.synthesizer.isSpeaking {
+            if self.synthesizer?.isSpeaking != true {
                 self.isSpeaking = false
                 self.activeMode = nil
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

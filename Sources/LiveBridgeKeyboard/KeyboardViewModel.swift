@@ -273,6 +273,8 @@ public final class KeyboardViewModel: ObservableObject {
             lastInsertedEnglishSnapshot = translated
             onInsertText(prefix + translated)
         }
+        // Deleting the Spanish text syncs an empty context, which clears the result; keep it for audio and `?`.
+        translationResult = result
     }
 
     public func insertContextualSuggestion(_ suggestion: ContextualSuggestion) {

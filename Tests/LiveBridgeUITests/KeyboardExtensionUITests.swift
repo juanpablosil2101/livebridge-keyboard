@@ -21,19 +21,75 @@ final class KeyboardExtensionUITests: XCTestCase {
         add(attachment)
     }
 
-    func testTypeTranslateAndReplaceWithKeyboardExtension() {
-        let tab = app.tabBars.buttons["Pruebas"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+    private func openTab(_ label: String) {
+        let tab = app.tabBars.buttons[label]
+        XCTAssertTrue(tab.waitForExistence(timeout: 15), "Tab \(label) missing")
         tab.tap()
+    }
 
-        let field = element("sandbox_system_keyboard_textfield")
+    private func dumpTree(_ target: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(string: target.debugDescription)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Focuses the test field and cycles keyboards with the globe key until LiveBridge is on screen.
+    private func openLiveBridgeKeyboard(in field: XCUIElement) -> Bool {
+        openTab("Pruebas")
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         if !field.isHittable { app.swipeUp() }
         field.tap()
 
         let firstKey = element("key_h")
-        let appeared = firstKey.waitForExistence(timeout: 25)
+        for _ in 0..<3 {
+            if firstKey.waitForExistence(timeout: 6) { return true }
+            let globe = app.buttons["Next keyboard"].firstMatch
+            guard globe.exists else { return false }
+            globe.tap()
+        }
+        return firstKey.waitForExistence(timeout: 6)
+    }
+
+    /// Follows the onboarding button: iOS Settings > LiveBridge > Keyboards > switch on.
+    private func enableKeyboardFromSettings() {
+        openTab("Guía")
+        element("onboarding_open_settings_button").tap()
+
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 15))
+        let row = settings.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Keyboards' OR label == 'Teclados'")).firstMatch
+        let found = row.waitForExistence(timeout: 10)
+        capture("settings-app-page")
+        dumpTree(settings, "settings-app-page-tree")
+        XCTAssertTrue(found, "Settings does not list the LiveBridge keyboard")
+        row.tap()
+
+        let toggle = settings.switches.firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        if toggle.value as? String != "1" {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        }
+        capture("settings-keyboard-enabled")
+        dumpTree(settings, "settings-keyboard-tree")
+        app.terminate()
+        app.launch()
+    }
+
+    func testTypeTranslateAndReplaceWithKeyboardExtension() {
+        let field = element("sandbox_system_keyboard_textfield")
+        var appeared = openLiveBridgeKeyboard(in: field)
+        if !appeared {
+            capture("0-before-settings")
+            dumpTree(app, "0-before-settings-tree")
+            app.terminate()
+            app.launch()
+            enableKeyboardFromSettings()
+            appeared = openLiveBridgeKeyboard(in: field)
+        }
         capture("1-keyboard-open")
+        dumpTree(app, "1-keyboard-open-tree")
         XCTAssertTrue(appeared, "LiveBridge keyboard did not appear")
 
         for key in ["h", "o", "l", "a"] {
