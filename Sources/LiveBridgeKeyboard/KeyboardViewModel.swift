@@ -485,14 +485,14 @@ public final class KeyboardViewModel: ObservableObject {
             format: "Memoria del teclado: %.1f MB (meta: menos de %.0f)",
             MemoryFootprintMonitor.currentFootprintMB(),
             budget
-        ))
+        ), seconds: 10)
     }
 
-    private func presentInlineHint(_ message: String) {
+    private func presentInlineHint(_ message: String, seconds: Double = 3.2) {
         hintDismissTask?.cancel()
         inlineStatusHint = message
         hintDismissTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 3_200_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled else { return }
             self?.inlineStatusHint = nil
         }
