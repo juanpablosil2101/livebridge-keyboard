@@ -98,18 +98,17 @@ public struct OnboardingView: View {
 
                 Spacer(minLength: 4)
 
-                // Live Memory Footprint Badge (< 35 MB verification)
-                let withinBudget = currentMemoryMB == 0.0 || currentMemoryMB < MemoryFootprintMonitor.keyboardExtensionBudgetMB
+                // Memory of this app. The keyboard is another process: long-press its position button to read it.
                 HStack(spacing: 4) {
                     Image(systemName: "memorychip")
                         .font(.system(size: 11, weight: .semibold))
-                    Text(String(format: "%.1f / 35 MB", currentMemoryMB))
+                    Text(String(format: "App: %.1f MB", currentMemoryMB))
                         .font(.system(size: 11.5, weight: .bold, design: .monospaced))
                 }
-                .foregroundStyle(withinBudget ? .teal : .red)
+                .foregroundStyle(.teal)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
-                .background((withinBudget ? Color.teal : Color.red).opacity(0.14), in: Capsule())
+                .background(Color.teal.opacity(0.14), in: Capsule())
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("onboarding_ram_badge")
             }

@@ -81,9 +81,13 @@ if [ -n "$APP_PATH" ]; then
   sleep 4
   PID=$(xcrun simctl spawn "$SIM_UDID" launchctl list 2>/dev/null | grep com.livebridge.keyboard | awk '{print $1}' | head -n 1)
   if [ -n "$PID" ] && [ "$PID" != "-" ]; then
-    footprint "$PID" 2>/dev/null | tee /tmp/host_footprint.log | grep -E "phys_footprint:|Footprint" | head -n 2 || echo "footprint tool unavailable (use Instruments on device)"
+    footprint "$PID" > /tmp/host_footprint.log 2>/dev/null
   fi
-  echo "Note: keyboard extension RAM (< 35 MB) must be confirmed on the physical iPhone 14 via Xcode > Debug Navigator."
+  HOST_MB=$(awk '/phys_footprint:/ {print $2; exit}' /tmp/host_footprint.log 2>/dev/null)
+  if [ -z "$HOST_MB" ]; then echo "FAILED: host footprint could not be measured"; FAIL=1
+  elif [ "$HOST_MB" -ge 35 ]; then echo "FAILED: host footprint $HOST_MB MB, must stay < 35 MB"; FAIL=1
+  else echo "Host footprint: $HOST_MB MB (< 35 MB) PASSED"; fi
+  echo "Note: keyboard extension RAM (< 35 MB) must be confirmed on the physical iPhone: long-press the bar position button."
 fi
 
 fi
@@ -102,7 +106,7 @@ SYSLOG=$!
     footprint LiveBridgeKeyboard > /tmp/keyboard_footprint.tmp 2>&1
     if grep phys_footprint: /tmp/keyboard_footprint.tmp; then mv /tmp/keyboard_footprint.tmp /tmp/keyboard_footprint.log
       # Once, after a few samples: which allocations are ours.
-      SAMPLES=$((${SAMPLES:-0} + 1)); [ "$SAMPLES" -eq 5 ] && heap LiveBridgeKeyboard 2>/dev/null | head -n 70 > /tmp/keyboard_heap.log
+      SAMPLES=$((${SAMPLES:-0} + 1)); [ "$SAMPLES" -eq 2 ] && heap LiveBridgeKeyboard 2>&1 | head -n 70 > /tmp/keyboard_heap.log
     fi
     sleep 2
   done ) > /tmp/keyboard_memory.log 2>/dev/null &

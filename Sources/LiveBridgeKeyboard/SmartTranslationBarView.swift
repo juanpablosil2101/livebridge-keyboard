@@ -76,6 +76,7 @@ public struct SmartTranslationBarView: View {
                         .font(.system(size: 10.5, weight: .medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .accessibilityIdentifier("smartbar_status_hint")
                 }
                 .padding(.horizontal, 8)
             }
@@ -166,16 +167,21 @@ public struct SmartTranslationBarView: View {
                 .accessibilityIdentifier("smartbar_speak_slow_button")
 
                 // `⇅` Smart Bar Top / Bottom Toggle Button
-                Button(action: viewModel.toggleSmartBarPosition) {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
-                        .background(chipSurfaceColor, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Alternar barra arriba o abajo")
-                .accessibilityIdentifier("smartbar_flip_position")
+                // Long press shows the memory used by the keyboard.
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 28, height: 28)
+                    .background(chipSurfaceColor, in: Circle())
+                    .contentShape(Circle())
+                    .onTapGesture(perform: viewModel.toggleSmartBarPosition)
+                    .onLongPressGesture(minimumDuration: 0.8, perform: viewModel.showMemoryFootprint)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel("Alternar barra arriba o abajo")
+                    .accessibilityAction(.default, viewModel.toggleSmartBarPosition)
+                    .accessibilityAction(named: "Ver memoria del teclado", viewModel.showMemoryFootprint)
+                    .accessibilityIdentifier("smartbar_flip_position")
             }
             .padding(.horizontal, 6)
 

@@ -105,6 +105,12 @@ final class KeyboardViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.activeSpanishSegment, "")
     }
 
+    func testShiftTurnsOffAfterInsertingTranslation() {
+        type("por si acaso")
+        viewModel.applyTranslationToDocument()
+        XCTAssertEqual(viewModel.shiftState, .lower)
+    }
+
     func testSecureFieldPurgesAndBlocksInsertion() {
         type("por si acaso")
         sync(isSecure: true)

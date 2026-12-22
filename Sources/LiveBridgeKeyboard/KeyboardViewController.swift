@@ -8,8 +8,8 @@ import LiveBridgeCore
 public final class KeyboardViewController: UIInputViewController {
     private static let normalHeight: CGFloat = 316
     private static let accentExpandedHeight: CGFloat = 344
-    private static let inspectorExpandedHeight: CGFloat = 376
-    private static let fullExpandedHeight: CGFloat = 404
+    private static let inspectorExpandedHeight: CGFloat = 420
+    private static let fullExpandedHeight: CGFloat = 448
 
     public let viewModel = KeyboardViewModel()
 

@@ -166,12 +166,11 @@ public struct SettingsView: View {
     private var diagnosticsSection: some View {
         Section {
             HStack {
-                Text("Memoria física actual")
+                Text("Memoria de la app")
                 Spacer()
-                let isSafe = footprintMB == 0.0 || footprintMB < MemoryFootprintMonitor.keyboardExtensionBudgetMB
-                Text(String(format: "%.2f MB / < 35.0 MB", footprintMB))
+                Text(String(format: "%.1f MB", footprintMB))
                     .font(.system(size: 13, weight: .bold, design: .monospaced))
-                    .foregroundStyle(isSafe ? .teal : .red)
+                    .foregroundStyle(.teal)
                     .accessibilityIdentifier("settings_memory_footprint_label")
             }
 

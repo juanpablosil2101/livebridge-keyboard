@@ -277,6 +277,13 @@ public final class KeyboardViewModel: ObservableObject {
         }
         // Deleting the Spanish text syncs an empty context, which clears the result; keep it for audio and `?`.
         translationResult = result
+        updateShift(afterInserting: translated)
+    }
+
+    /// The field may have been empty (and shift on) before the insertion.
+    private func updateShift(afterInserting text: String) {
+        guard shiftState != .capsLocked else { return }
+        shiftState = Self.shouldAutoCapitalize(after: text) ? .shifted : .lower
     }
 
     public func insertContextualSuggestion(_ suggestion: ContextualSuggestion) {
@@ -287,6 +294,7 @@ public final class KeyboardViewModel: ObservableObject {
         let prefix = needsLeadingSpaceBeforeInsertion() ? " " : ""
         inspectedEntry = nil
         onInsertText(prefix + cleanTerm)
+        updateShift(afterInserting: cleanTerm)
     }
 
     public func insertInspectedEntry(_ entry: LexiconEntry) {
@@ -297,6 +305,7 @@ public final class KeyboardViewModel: ObservableObject {
         let prefix = needsLeadingSpaceBeforeInsertion() ? " " : ""
         inspectedEntry = nil
         onInsertText(prefix + cleanTerm)
+        updateShift(afterInserting: cleanTerm)
     }
 
     // MARK: - Word Inspector (`?`)
@@ -467,6 +476,16 @@ public final class KeyboardViewModel: ObservableObject {
         }
 
         speechEngine.speak(trimmed, mode: mode, settings: settings)
+    }
+
+    /// The < 35 MB budget applies to this process, and only the keyboard itself can read it on the iPhone.
+    public func showMemoryFootprint() {
+        let budget = MemoryFootprintMonitor.keyboardExtensionBudgetMB
+        presentInlineHint(String(
+            format: "Memoria del teclado: %.1f MB (meta: menos de %.0f)",
+            MemoryFootprintMonitor.currentFootprintMB(),
+            budget
+        ))
     }
 
     private func presentInlineHint(_ message: String) {

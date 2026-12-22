@@ -40,8 +40,11 @@ public struct WordInspectorPanelView: View {
                     .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .layoutPriority(1)
 
                 Text(entry.localizedPOS)
+                    .lineLimit(1)
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(.blue)
                     .padding(.horizontal, 5)
@@ -61,8 +64,8 @@ public struct WordInspectorPanelView: View {
                     HStack(spacing: 3) {
                         Image(systemName: isSpeaking && activeSpeechMode == .normal ? "waveform" : "speaker.wave.2.fill")
                             .font(.system(size: 11, weight: .semibold))
-                        Text("Normal")
-                            .font(.system(size: 10.5, weight: .semibold))
+                        Text("1x")
+                            .font(.system(size: 10.5, weight: .bold, design: .rounded))
                     }
                     .foregroundStyle(isSpeaking && activeSpeechMode == .normal ? Color.white : Color.primary)
                     .padding(.horizontal, 7)
@@ -136,25 +139,27 @@ public struct WordInspectorPanelView: View {
                 Text("— \(entry.spanishDefinition)")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
 
-            // Row 3: 1-2 bilingual usage examples (EN + ES)
+            // Row 3: 1-2 bilingual usage examples, EN above ES so neither is cut off
             if !entry.examples.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     ForEach(Array(entry.examples.prefix(2))) { example in
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text("•")
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(.teal)
-                            Text(example.english)
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                            Text("(\(example.spanish))")
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(example.english)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.primary)
+                                Text(example.spanish)
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         }
                     }
                 }

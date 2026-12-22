@@ -47,19 +47,28 @@ public struct LiveSandboxView: View {
         self.bridge = bridge
     }
 
+    private static let systemKeyboardFieldID = "system_keyboard_field"
+
     private var isSecureLockActive: Bool {
         simulateSecureFocus || focusedField == .securePassword
     }
 
     public var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    interactivePreviewCard
-                    systemKeyboardAndSecureSectionCard
+            ScrollViewReader { scroller in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        interactivePreviewCard
+                        systemKeyboardAndSecureSectionCard
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 12)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+                // Switching to LiveBridge makes the keyboard taller and would cover the field.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { _ in
+                    guard focusedField == .systemKeyboardTest else { return }
+                    withAnimation { scroller.scrollTo(Self.systemKeyboardFieldID, anchor: .top) }
+                }
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Probar en Vivo")
@@ -457,6 +466,7 @@ public struct LiveSandboxView: View {
                     .focused($focusedField, equals: .systemKeyboardTest)
                     .accessibilityIdentifier("sandbox_system_keyboard_textfield")
             }
+            .id(Self.systemKeyboardFieldID)
 
             Divider()
 

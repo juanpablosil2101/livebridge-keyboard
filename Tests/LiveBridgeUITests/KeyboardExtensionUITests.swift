@@ -117,5 +117,13 @@ final class KeyboardExtensionUITests: XCTestCase {
         element("smartbar_inspector_button").tap()
         XCTAssertTrue(element("keyboard_word_inspector_panel").waitForExistence(timeout: 5))
         capture("3-replaced-and-inspector")
+        XCTAssertLessThanOrEqual(field.frame.maxY, translation.frame.minY, "The keyboard covers the field")
+
+        element("smartbar_inspector_button").tap()
+        element("smartbar_flip_position").press(forDuration: 1.2)
+        let hint = element("smartbar_status_hint")
+        XCTAssertTrue(hint.waitForExistence(timeout: 3))
+        XCTAssertTrue(hint.label.hasPrefix("Memoria del teclado"), hint.label)
+        capture("4-memory-hint")
     }
 }
