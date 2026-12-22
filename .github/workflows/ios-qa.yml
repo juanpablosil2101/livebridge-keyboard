@@ -1,0 +1,45 @@
+name: iOS QA
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    name: Build and test on iPhone 14 simulator
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: QA pipeline
+        run: bash Scripts/mac_qa_pipeline.sh
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-logs
+          path: /tmp/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ipa:
+    name: Unsigned IPA for iPhone
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build IPA
+        run: bash Scripts/build_unsigned_ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiveBridge-unsigned-ipa
+          path: build/LiveBridge-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
