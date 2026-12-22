@@ -88,37 +88,31 @@ fi
 
 if has_stage keyboard; then
 step "8. Real keyboard extension on $SIM_NAME"
-KB_ID="com.livebridge.keyboard.extension"
-APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -path "*$CONFIG-iphonesimulator/LiveBridgeApp.app" -maxdepth 6 2>/dev/null | head -n 1)
 xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
-xcrun simctl install "$SIM_UDID" "$APP_PATH"
-xcrun simctl spawn "$SIM_UDID" defaults write -g AppleKeyboards -array "en_US@sw=QWERTY;hw=Automatic" "$KB_ID"
 
+# What iOS says about the extension while the test runs.
+xcrun simctl spawn "$SIM_UDID" log stream --level debug --style compact --predicate \
+  '(process == "LiveBridgeKeyboard" OR eventMessage CONTAINS[c] "com.livebridge.keyboard.extension") AND NOT process BEGINSWITH "LiveBridgeUITests"' \
+  > /tmp/keyboard_syslog.log 2>&1 &
+SYSLOG=$!
 # Simulator processes are host processes: sample the extension while the test types.
 ( while true; do
-    if footprint LiveBridgeKeyboard > /tmp/keyboard_footprint.tmp 2>/dev/null; then
-      mv /tmp/keyboard_footprint.tmp /tmp/keyboard_footprint.log
-      grep phys_footprint: /tmp/keyboard_footprint.log
-    fi
+    footprint LiveBridgeKeyboard > /tmp/keyboard_footprint.tmp 2>&1
+    if grep phys_footprint: /tmp/keyboard_footprint.tmp; then mv /tmp/keyboard_footprint.tmp /tmp/keyboard_footprint.log; fi
     sleep 2
   done ) > /tmp/keyboard_memory.log 2>/dev/null &
 SAMPLER=$!
-keyboard_test() {
-  rm -rf /tmp/keyboard.xcresult /tmp/keyboard-shots; mkdir -p /tmp/keyboard-shots
-  xcodebuild "${BUILD_FLAGS[@]}" -destination "$DEST" -resultBundlePath /tmp/keyboard.xcresult -only-testing:LiveBridgeUITests/KeyboardExtensionUITests test-without-building > /tmp/keyboard.log 2>&1
-}
-keyboard_test; KB_STATUS=$?
-if [ "$KB_STATUS" -ne 0 ] && grep -q "keyboard did not appear" /tmp/keyboard.log; then
-  echo "Keyboard list not refreshed yet -> rebooting the simulator once"
-  xcrun simctl shutdown "$SIM_UDID" && xcrun simctl boot "$SIM_UDID" && xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
-  keyboard_test; KB_STATUS=$?
-fi
+
+rm -rf /tmp/keyboard.xcresult /tmp/keyboard-shots; mkdir -p /tmp/keyboard-shots
+xcodebuild "${BUILD_FLAGS[@]}" -destination "$DEST" -resultBundlePath /tmp/keyboard.xcresult -only-testing:LiveBridgeUITests/KeyboardExtensionUITests test-without-building > /tmp/keyboard.log 2>&1
+KB_STATUS=$?
 if [ "$KB_STATUS" -eq 0 ]; then
   echo "KEYBOARD TEST PASSED: $(grep -cE "Test Case .* passed" /tmp/keyboard.log)"
 else
   filter /tmp/keyboard.log; FAIL=1
 fi
-kill "$SAMPLER" 2>/dev/null; wait "$SAMPLER" 2>/dev/null
+kill "$SAMPLER" "$SYSLOG" 2>/dev/null; wait "$SAMPLER" "$SYSLOG" 2>/dev/null
+xcrun simctl spawn "$SIM_UDID" pluginkit -m -v -p com.apple.keyboard-service > /tmp/keyboard_plugins.log 2>&1
 xcrun simctl spawn "$SIM_UDID" defaults read -g AppleKeyboards > /tmp/keyboard_prefs.log 2>&1
 cp ~/Library/Logs/DiagnosticReports/LiveBridge* /tmp/keyboard-shots/ 2>/dev/null
 echo "Keyboard extension footprint (simulator, indicative): $(sort -u /tmp/keyboard_memory.log | tr '\n' ' ')"

@@ -1,6 +1,7 @@
 import XCTest
 
-/// Exercises the real keyboard extension. `mac_qa_pipeline.sh` enables it on the simulator first.
+/// Exercises the real keyboard extension: adds it in iOS Settings, then types with it.
+/// Tests run in alphabetical order, so `testAdd…` goes first.
 final class KeyboardExtensionUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -51,6 +52,43 @@ final class KeyboardExtensionUITests: XCTestCase {
             globe.tap()
         }
         return firstKey.waitForExistence(timeout: 6)
+    }
+
+    /// Taps a Settings row by visible text, scrolling to it when needed.
+    private func tapRow(_ prefix: String, in settings: XCUIApplication, step: String) {
+        let predicate = NSPredicate(format: "label BEGINSWITH %@", prefix)
+        let candidates = [
+            settings.buttons.matching(predicate).firstMatch,
+            settings.cells.matching(predicate).firstMatch,
+            settings.cells.containing(predicate).firstMatch
+        ]
+        for _ in 0..<5 {
+            _ = candidates[0].waitForExistence(timeout: 2)
+            if let row = candidates.first(where: { $0.exists && $0.isHittable }) {
+                row.tap()
+                return
+            }
+            settings.swipeUp()
+        }
+        capture("settings-\(step)-missing")
+        dumpTree(settings, "settings-\(step)-missing-tree")
+        XCTFail("Settings row '\(prefix)' not found")
+    }
+
+    /// Same route a person follows on the iPhone.
+    func testAddKeyboardFromSettings() {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        tapRow("General", in: settings, step: "1-general")
+        tapRow("Keyboard", in: settings, step: "2-keyboard")
+        tapRow("Keyboards", in: settings, step: "3-keyboards")
+        if settings.staticTexts["LiveBridge ES→EN"].waitForExistence(timeout: 2) { return }
+        tapRow("Add New Keyboard", in: settings, step: "4-add")
+        tapRow("LiveBridge", in: settings, step: "5-livebridge")
+        _ = settings.wait(for: .runningForeground, timeout: 2)
+        capture("settings-6-added")
+        dumpTree(settings, "settings-6-added-tree")
+        settings.terminate()
     }
 
     func testTypeTranslateAndReplaceWithKeyboardExtension() {
