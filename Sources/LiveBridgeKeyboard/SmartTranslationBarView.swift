@@ -103,7 +103,7 @@ public struct SmartTranslationBarView: View {
                                 weight: hasActiveTranslation ? .semibold : .regular,
                                 design: .rounded
                             ))
-                            .foregroundStyle(hasActiveTranslation ? .primary : .secondary)
+                            .foregroundStyle(hasActiveTranslation ? Color.primary : Color.secondary)
                             .lineLimit(1)
                             .truncationMode(.head)
 
@@ -203,7 +203,7 @@ public struct SmartTranslationBarView: View {
 
         return Image(systemName: isNormalSpeaking ? "waveform" : "speaker.wave.2.fill")
             .font(.system(size: 13.5, weight: .semibold))
-            .foregroundStyle(isNormalSpeaking ? .white : .primary)
+            .foregroundStyle(isNormalSpeaking ? Color.white : Color.primary)
             .frame(width: 30, height: 30)
             .background(
                 isNormalSpeaking ? Color.blue : chipSurfaceColor,

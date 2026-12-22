@@ -155,7 +155,7 @@ def audit_project() -> None:
 
 
 def audit_scripts() -> None:
-    for name in ("mac_qa_pipeline.sh", "deploy_iphone14.sh"):
+    for name in ("mac_qa_pipeline.sh", "deploy_iphone14.sh", "build_unsigned_ipa.sh"):
         p = ROOT / "Scripts" / name
         data = p.read_bytes()
         if b"\r\n" in data:

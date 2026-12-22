@@ -149,37 +149,30 @@ public final class KeyboardViewModel: ObservableObject {
             }
         }
 
-        let extracted = Self.extractActiveSegment(from: safeBefore, maxLength: 140)
+        // Ignore English already inserted by the keyboard; only text typed after it is pending Spanish.
+        // The snapshot is kept when missing because the proxy context can lag behind an insertion.
+        let pendingAfterCommit = lastInsertedEnglishSnapshot.flatMap {
+            CommittedTextTracker.pendingText(in: safeBefore, after: $0)
+        }
+        let extracted = Self.extractActiveSegment(from: pendingAfterCommit ?? safeBefore, maxLength: 140)
         let segment = extracted.segment
         self.replaceableBackwardCount = extracted.replaceableCharacterCount
 
         guard !segment.isEmpty else {
             debouncer.cancel()
             activeSpanishSegment = ""
-            translationResult = nil
             isTranslating = false
-            lastInsertedEnglishSnapshot = nil
+            // Right after a commit, keep the result so it can still be heard and inspected.
+            let committedEnglish = pendingAfterCommit != nil ? (lastInsertedEnglishSnapshot ?? "") : ""
+            if committedEnglish.isEmpty {
+                translationResult = nil
+            }
             suggestions = contextEngine.suggestContextualWords(
                 spanishContext: "",
-                englishTranslation: "",
+                englishTranslation: committedEnglish,
                 limit: 5
             )
             return
-        }
-
-        // Avoid re-translating the English text we just inserted via 1-tap replacement
-        if let snapshot = lastInsertedEnglishSnapshot, segment == snapshot {
-            activeSpanishSegment = ""
-            replaceableBackwardCount = 0
-            isTranslating = false
-            suggestions = contextEngine.suggestContextualWords(
-                spanishContext: "",
-                englishTranslation: snapshot,
-                limit: 5
-            )
-            return
-        } else if lastInsertedEnglishSnapshot != nil {
-            lastInsertedEnglishSnapshot = nil
         }
 
         if segment == activeSpanishSegment && translationResult != nil {
@@ -244,17 +237,17 @@ public final class KeyboardViewModel: ObservableObject {
     // MARK: - 1-Tap Translation & Contextual Suggestion Insertion
 
     public func applyTranslationToDocument() {
-        guard !isSecureFieldLocked else { return }
+        // Without pending Spanish the visible result is already in the document.
+        guard !isSecureFieldLocked, !activeSpanishSegment.isEmpty else { return }
 
         let resolvedResult: TranslationResult?
         if let current = translationResult,
+           current.sourceText == activeSpanishSegment,
            !current.translatedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             resolvedResult = current
-        } else if !activeSpanishSegment.isEmpty {
+        } else {
             resolvedResult = translationEngine.translateWithOfflineComposer(activeSpanishSegment)
             translationResult = resolvedResult
-        } else {
-            resolvedResult = nil
         }
 
         guard let result = resolvedResult else { return }
@@ -269,13 +262,14 @@ public final class KeyboardViewModel: ObservableObject {
             ? replaceableBackwardCount
             : activeSpanishSegment.count
 
-        if settings.autoReplaceSpanishText && !activeSpanishSegment.isEmpty && deleteCount > 0 {
-            lastInsertedEnglishSnapshot = translated
+        if settings.autoReplaceSpanishText && deleteCount > 0 {
+            let trailingSpace = deleteCount > activeSpanishSegment.count ? " " : ""
             onDeleteBackward(deleteCount)
-            onInsertText(translated)
+            lastInsertedEnglishSnapshot = translated
+            onInsertText(translated + trailingSpace)
         } else {
             let prefix = needsLeadingSpaceBeforeInsertion() ? " " : ""
-            lastInsertedEnglishSnapshot = nil
+            lastInsertedEnglishSnapshot = translated
             onInsertText(prefix + translated)
         }
     }
@@ -632,6 +626,7 @@ public final class KeyboardViewModel: ObservableObject {
         hintDismissTask?.cancel()
         hintDismissTask = nil
         inlineStatusHint = nil
+        lastInsertedEnglishSnapshot = nil
         translationBridge.detachSession()
     }
 

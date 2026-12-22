@@ -223,7 +223,7 @@ public struct LiveSandboxView: View {
                             } else {
                                 Image(systemName: hasTranslation ? "arrow.turn.down.left" : "character.bubble")
                                     .font(.system(size: 11.5, weight: .bold))
-                                    .foregroundStyle(hasTranslation ? .blue : .secondary)
+                                    .foregroundStyle(hasTranslation ? Color.blue : Color.secondary)
                             }
 
                             Text(displayedTranslatedText)
@@ -232,7 +232,7 @@ public struct LiveSandboxView: View {
                                     weight: hasTranslation ? .semibold : .regular,
                                     design: .rounded
                                 ))
-                                .foregroundStyle(hasTranslation ? .primary : .secondary)
+                                .foregroundStyle(hasTranslation ? Color.primary : Color.secondary)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                                 .accessibilityIdentifier("sandbox_translated_text")
@@ -276,7 +276,7 @@ public struct LiveSandboxView: View {
                         let active = speechEngine.isSpeaking && speechEngine.activeMode == .normal
                         Image(systemName: active ? "waveform" : "speaker.wave.2.fill")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(active ? .white : .primary)
+                            .foregroundStyle(active ? Color.white : Color.primary)
                             .frame(width: 32, height: 32)
                             .background(
                                 active ? Color.blue : Color(.systemBackground),
@@ -532,6 +532,13 @@ public struct LiveSandboxView: View {
             return
         }
 
+        // The field now holds the English we just applied: nothing left to translate.
+        if trimmed == composedEnglishOutput {
+            debouncer.cancel()
+            isTranslating = false
+            return
+        }
+
         isTranslating = true
         let captured = trimmed
 
@@ -579,8 +586,10 @@ public struct LiveSandboxView: View {
     private func applyCurrentTranslationInSandbox() {
         guard !isSecureLockActive else { return }
         let trimmed = spanishInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != composedEnglishOutput else { return }
 
         if let current = translationResult,
+           current.sourceText == trimmed,
            !current.translatedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             composedEnglishOutput = current.translatedText
             if settings.autoReplaceSpanishText {

@@ -395,7 +395,7 @@ public struct SpanishQWERTYView: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 13.5, weight: .semibold, design: .rounded))
-                .foregroundStyle(isHighlighted ? .white : .primary)
+                .foregroundStyle(isHighlighted ? Color.white : Color.primary)
                 .frame(width: width, height: keyHeight)
                 .background(
                     isHighlighted ? Color.blue : specialKeyColor,

@@ -64,7 +64,7 @@ public struct WordInspectorPanelView: View {
                         Text("Normal")
                             .font(.system(size: 10.5, weight: .semibold))
                     }
-                    .foregroundStyle(isSpeaking && activeSpeechMode == .normal ? .white : .primary)
+                    .foregroundStyle(isSpeaking && activeSpeechMode == .normal ? Color.white : Color.primary)
                     .padding(.horizontal, 7)
                     .padding(.vertical, 4)
                     .background(
