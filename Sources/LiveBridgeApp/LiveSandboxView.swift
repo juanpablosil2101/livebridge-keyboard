@@ -464,11 +464,14 @@ public struct LiveSandboxView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
 
-                SecureField("Campo de contraseña (isSecureTextEntry)", text: $securePasswordText)
-                    .textFieldStyle(.roundedBorder)
-                    .textContentType(.password)
-                    .focused($focusedField, equals: .securePassword)
-                    .accessibilityIdentifier("sandbox_secure_textfield")
+                // TEMP diagnostic switch, see KeyboardExtensionUITests.testProbe.
+                if !ProcessInfo.processInfo.arguments.contains("-hidePasswordField") {
+                    SecureField("Campo de contraseña (isSecureTextEntry)", text: $securePasswordText)
+                        .textFieldStyle(.roundedBorder)
+                        .textContentType(.password)
+                        .focused($focusedField, equals: .securePassword)
+                        .accessibilityIdentifier("sandbox_secure_textfield")
+                }
 
                 Toggle(
                     "Simular foco en campo seguro (purga inmediata)",

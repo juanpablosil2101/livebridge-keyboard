@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LiveBridge Keyboard - macOS QA pipeline (Agente 4).
-# Usage: [STAGES="unit ui keyboard"] [CONFIG=Debug|Release] bash Scripts/mac_qa_pipeline.sh [simulator-name]
+# Usage: [STAGES="unit ui keyboard"] [CONFIG=Debug|Release] [SIM_OS=18.6] bash Scripts/mac_qa_pipeline.sh [simulator-name]
 # Never prints full xcodebuild logs: everything goes to /tmp/*.log and only errors are shown.
 set -uo pipefail
 
@@ -35,7 +35,7 @@ xcodegen generate --quiet || { echo "xcodegen failed"; exit 1; }
 step "3. Resolve simulator: $SIM_NAME"
 SIM_UDID=$(xcrun simctl list devices available | grep -E "^\s+${SIM_NAME} \(" | head -n 1 | grep -oE '[0-9A-F-]{36}')
 if [ -z "${SIM_UDID}" ]; then
-  RUNTIME=$(xcrun simctl list runtimes | grep -E "iOS (18|19|2[0-9])" | tail -n 1 | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+')
+  RUNTIME=$(xcrun simctl list runtimes | grep -E "iOS (18|19|2[0-9])" | grep -E "${SIM_OS:+iOS $SIM_OS}" | tail -n 1 | grep -oE 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-[0-9-]+')
   echo "Creating '$SIM_NAME' on $RUNTIME"
   SIM_UDID=$(xcrun simctl create "$SIM_NAME" "com.apple.CoreSimulator.SimDeviceType.iPhone-14" "$RUNTIME")
 fi
@@ -92,7 +92,7 @@ xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
 
 # What iOS says about the extension while the test runs.
 xcrun simctl spawn "$SIM_UDID" log stream --level debug --style compact --predicate \
-  '(process == "LiveBridgeKeyboard" OR eventMessage CONTAINS[c] "com.livebridge.keyboard.extension") AND NOT process BEGINSWITH "LiveBridgeUITests"' \
+  '(process == "LiveBridgeKeyboard" OR eventMessage CONTAINS[c] "com.livebridge.keyboard.extension") AND NOT process BEGINSWITH "LiveBridgeUITests" OR (process == "LiveBridgeApp" AND (category CONTAINS[c] "keyboard" OR category CONTAINS[c] "inputmode" OR eventMessage CONTAINS[c] "input mode" OR eventMessage CONTAINS[c] "inputMode"))' \
   > /tmp/keyboard_syslog.log 2>&1 &
 SYSLOG=$!
 # Simulator processes are host processes: sample the extension while the test types.
@@ -106,6 +106,7 @@ SAMPLER=$!
 rm -rf /tmp/keyboard.xcresult /tmp/keyboard-shots; mkdir -p /tmp/keyboard-shots
 xcodebuild "${BUILD_FLAGS[@]}" -destination "$DEST" -resultBundlePath /tmp/keyboard.xcresult -only-testing:LiveBridgeUITests/KeyboardExtensionUITests test-without-building > /tmp/keyboard.log 2>&1
 KB_STATUS=$?
+grep -h "^PROBE" /tmp/keyboard.log
 if [ "$KB_STATUS" -eq 0 ]; then
   echo "KEYBOARD TEST PASSED: $(grep -cE "Test Case .* passed" /tmp/keyboard.log)"
 else

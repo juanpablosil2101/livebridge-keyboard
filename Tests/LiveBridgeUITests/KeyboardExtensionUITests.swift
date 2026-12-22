@@ -82,12 +82,48 @@ final class KeyboardExtensionUITests: XCTestCase {
         tapRow("General", in: settings, step: "1-general")
         tapRow("Keyboard", in: settings, step: "2-keyboard")
         tapRow("Keyboards", in: settings, step: "3-keyboards")
-        if settings.staticTexts["LiveBridge ES→EN"].waitForExistence(timeout: 2) { return }
+        let listed = settings.staticTexts
+            .matching(NSPredicate(format: "label BEGINSWITH 'LiveBridge ES'")).firstMatch
+        if listed.waitForExistence(timeout: 2) { return }
         tapRow("Add New Keyboard", in: settings, step: "4-add")
         tapRow("LiveBridge", in: settings, step: "5-livebridge")
         _ = settings.wait(for: .runningForeground, timeout: 2)
         capture("settings-6-added")
         dumpTree(settings, "settings-6-added-tree")
+        settings.terminate()
+    }
+
+    // TEMP diagnostic: where does iOS agree to show the extension?
+    private func probe(_ name: String, _ target: XCUIApplication, _ field: XCUIElement) {
+        guard field.waitForExistence(timeout: 8) else { print("PROBE \(name): field missing"); return }
+        if !field.isHittable { target.swipeUp() }
+        field.tap()
+        let key = target.descendants(matching: .any)["key_h"].firstMatch
+        for round in 0..<4 {
+            let shown = key.waitForExistence(timeout: 4)
+            let globe = target.buttons
+                .matching(NSPredicate(format: "label IN {'Next keyboard', 'Teclado siguiente'}")).firstMatch
+            let next = globe.exists ? "\(globe.value ?? "-")" : "no globe"
+            print("PROBE \(name) #\(round): livebridge=\(shown) next=\(next)")
+            capture("probe-\(name)-\(round)")
+            if shown || !globe.exists { return }
+            globe.tap()
+        }
+    }
+
+    func testProbe() {
+        openTab("Pruebas")
+        probe("next-to-password", app, element("sandbox_system_keyboard_textfield"))
+        app.terminate()
+        app.launchArguments = ["-hidePasswordField"]
+        app.launch()
+        openTab("Pruebas")
+        probe("no-password", app, element("sandbox_system_keyboard_textfield"))
+        app.terminate()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch()
+        if !settings.searchFields.firstMatch.waitForExistence(timeout: 3) { settings.swipeDown() }
+        probe("settings-search", settings, settings.searchFields.firstMatch)
         settings.terminate()
     }
 
