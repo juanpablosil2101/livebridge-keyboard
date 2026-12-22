@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # LiveBridge Keyboard - macOS QA pipeline (Agente 4).
-# Usage: bash Scripts/mac_qa_pipeline.sh [simulator-name]
+# Usage: [STAGES="unit ui keyboard"] bash Scripts/mac_qa_pipeline.sh [simulator-name]
 # Never prints full xcodebuild logs: everything goes to /tmp/*.log and only errors are shown.
 set -uo pipefail
 
@@ -9,7 +9,9 @@ SIM_NAME="${1:-iPhone 14}"
 PROJECT="LiveBridge.xcodeproj"
 SCHEME="LiveBridgeApp"
 FAIL=0
+STAGES="${STAGES:-unit ui keyboard}"
 
+has_stage() { [[ " $STAGES " == *" $1 "* ]]; }
 step() { printf '\n==> %s\n' "$1"; }
 filter() { grep -E "error:|fatal error:|failed|TEST FAILED" "$1" | tail -n 40; }
 
@@ -36,6 +38,7 @@ if [ -z "${SIM_UDID}" ]; then
   SIM_UDID=$(xcrun simctl create "$SIM_NAME" "com.apple.CoreSimulator.SimDeviceType.iPhone-14" "$RUNTIME")
 fi
 echo "Simulator UDID: $SIM_UDID"
+defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
 xcrun simctl boot "$SIM_UDID" >/dev/null 2>&1 || true
 DEST="platform=iOS Simulator,id=${SIM_UDID}"
 
@@ -48,6 +51,7 @@ else
   filter /tmp/build.log; FAIL=1
 fi
 
+if has_stage unit; then
 step "5. Unit tests (LiveBridgeCoreTests)"
 if xcodebuild -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -only-testing:LiveBridgeCoreTests test > /tmp/unit.log 2>&1; then
   echo "UNIT TESTS PASSED: $(grep -cE "Test Case .* passed" /tmp/unit.log)"
@@ -55,8 +59,11 @@ else
   filter /tmp/unit.log; FAIL=1
 fi
 
+fi
+
+if has_stage ui; then
 step "6. UI tests (LiveBridgeUITests on $SIM_NAME)"
-if xcodebuild -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -only-testing:LiveBridgeUITests test > /tmp/uitest.log 2>&1; then
+if xcodebuild -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -only-testing:LiveBridgeUITests/LiveBridgeUITests test > /tmp/uitest.log 2>&1; then
   echo "UI TESTS PASSED: $(grep -cE "Test Case .* passed" /tmp/uitest.log)"
 else
   filter /tmp/uitest.log; FAIL=1
@@ -73,6 +80,32 @@ if [ -n "$APP_PATH" ]; then
     footprint "$PID" 2>/dev/null | grep -E "phys_footprint:|Footprint" | head -n 2 || echo "footprint tool unavailable (use Instruments on device)"
   fi
   echo "Note: keyboard extension RAM (< 35 MB) must be confirmed on the physical iPhone 14 via Xcode > Debug Navigator."
+fi
+
+fi
+
+if has_stage keyboard; then
+step "8. Real keyboard extension on $SIM_NAME"
+KB_ID="com.livebridge.keyboard.extension"
+APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/LiveBridgeApp.app" -maxdepth 6 2>/dev/null | head -n 1)
+xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
+xcrun simctl install "$SIM_UDID" "$APP_PATH"
+xcrun simctl spawn "$SIM_UDID" defaults write -g AppleKeyboards -array "$KB_ID"
+xcrun simctl spawn "$SIM_UDID" defaults write -g AppleKeyboardsExpanded -int 1
+xcrun simctl shutdown "$SIM_UDID" && xcrun simctl boot "$SIM_UDID" && xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
+
+# Simulator processes are host processes: sample the extension while the test types.
+( while true; do footprint LiveBridgeKeyboard 2>/dev/null | grep phys_footprint: ; sleep 2; done ) > /tmp/keyboard_memory.log &
+SAMPLER=$!
+rm -rf /tmp/keyboard.xcresult /tmp/keyboard-shots
+if xcodebuild -project "$PROJECT" -scheme "$SCHEME" -destination "$DEST" -resultBundlePath /tmp/keyboard.xcresult -only-testing:LiveBridgeUITests/KeyboardExtensionUITests test > /tmp/keyboard.log 2>&1; then
+  echo "KEYBOARD TEST PASSED: $(grep -cE "Test Case .* passed" /tmp/keyboard.log)"
+else
+  filter /tmp/keyboard.log; FAIL=1
+fi
+kill "$SAMPLER" 2>/dev/null
+echo "Keyboard extension footprint (simulator, indicative): $(sort -u /tmp/keyboard_memory.log | tr '\n' ' ')"
+xcrun xcresulttool export attachments --path /tmp/keyboard.xcresult --output-path /tmp/keyboard-shots > /tmp/attachments.log 2>&1 || tail -n 5 /tmp/attachments.log
 fi
 
 step "RESULT"

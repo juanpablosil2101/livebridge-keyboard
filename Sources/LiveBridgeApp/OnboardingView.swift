@@ -93,6 +93,7 @@ public struct OnboardingView: View {
                     (isKeyboardDetected ? Color.green : Color.orange).opacity(0.14),
                     in: Capsule()
                 )
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("onboarding_keyboard_status_badge")
 
                 Spacer(minLength: 4)
@@ -109,6 +110,7 @@ public struct OnboardingView: View {
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
                 .background((withinBudget ? Color.teal : Color.red).opacity(0.14), in: Capsule())
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("onboarding_ram_badge")
             }
         }

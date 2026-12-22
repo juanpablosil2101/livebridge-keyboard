@@ -87,7 +87,7 @@ public final class KeyboardViewModel: ObservableObject {
         translationEngine: TranslationEngine = .shared,
         contextEngine: OfflineNLPContextEngine = .shared,
         lexicon: LexiconRepository = .shared,
-        speechEngine: SpeechEngine = .shared,
+        speechEngine: SpeechEngine? = nil,
         debouncer: DebounceController? = nil,
         translationBridge: TranslationSessionBridge? = nil
     ) {
@@ -95,6 +95,7 @@ public final class KeyboardViewModel: ObservableObject {
         self.translationEngine = translationEngine
         self.contextEngine = contextEngine
         self.lexicon = lexicon
+        let speechEngine = speechEngine ?? .shared
         self.speechEngine = speechEngine
         self.debouncer = debouncer ?? DebounceController(defaultDelayNanoseconds: 350_000_000)
         self.translationBridge = translationBridge ?? TranslationSessionBridge()

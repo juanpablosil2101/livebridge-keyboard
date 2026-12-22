@@ -13,19 +13,27 @@ concurrency:
 
 jobs:
   qa:
-    name: Build and test on iPhone 14 simulator
+    name: iPhone 14 simulator (${{ matrix.stage }})
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [unit, ui, keyboard]
     runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: QA pipeline
         run: bash Scripts/mac_qa_pipeline.sh
+        env:
+          STAGES: ${{ matrix.stage }}
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xcode-logs
-          path: /tmp/*.log
+          name: xcode-logs-${{ matrix.stage }}
+          path: |
+            /tmp/*.log
+            /tmp/keyboard-shots
           if-no-files-found: ignore
           retention-days: 7
 

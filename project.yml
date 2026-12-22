@@ -79,6 +79,7 @@ targets:
     platform: iOS
     sources:
       - path: Tests/LiveBridgeCoreTests
+      - path: Sources/LiveBridgeKeyboard/KeyboardViewModel.swift
       - path: Resources/LiveBridgeLexicon.sqlite
         buildPhase: resources
         optional: true
