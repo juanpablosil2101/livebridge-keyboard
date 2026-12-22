@@ -1,24 +1,29 @@
 # PROGRESS.md — Bitácora de Continuidad (LiveBridge Keyboard)
 
 ## Estado Global
-- **Fase Actual:** Fase 4b — Verificación física en Mac (pipeline listo, no ejecutado)
-- **Última Fase Completada:** Fase 4 — QA local (auditoría 103/103 en verde) `[DONE]`
-- **Modelo Recomendado:** `Gemini Flash` (Agente 4 — QA & Build Verifier)
+- **Fase actual:** Fase 5 — Instalación y prueba en el iPhone físico (pendiente).
+- **Última fase completada:** Fase 4b — Compilación y pruebas en simulador `[DONE]`
+- **Rama:** `qa/ios-build`. `main` no incluye todavía estos cambios.
 
-## Métricas Verificadas
-- Léxico: 6,719 entradas · 3.36 MB · FTS5 < 5 ms · integrity ok.
-- `python Scripts/audit_project.py` → 103/103 (reglas de extensión, privacidad, project.yml, plists, scripts LF).
-- Sin evidencia todavía de `xcodebuild` / `simctl`: el host actual es Windows.
+## Métricas Verificadas (commit 375e501, 2026-12-22)
+- GitHub Actions `iOS QA`, ejecución 50990532695: las 5 tareas en verde.
+- 37 pruebas internas, 7 de pantalla y 2 con el teclado real, estas en iOS 26.2 y en iOS 18.6.
+- `python Scripts/audit_project.py` → 111/111.
+- App: 33 MB en simulador (tope 35).
+- **Teclado: 43–53 MB en simulador, sobre la meta de 35.** Falta medirlo en el iPhone.
 
 ## Hitos por Fase
-- [x] **Fase 0:** Reglas, workflow resume-quota, AGENTS.md, .gitattributes LF.
-- [x] **Fase 1:** Plan, ARCHITECTURE.md, Spike Translation, project.yml, Info.plists.
-- [x] **Fase 2:** build_lexicon.py + SQLite FTS5 + LiveBridgeCore + 5 suites de unit tests.
-- [x] **Fase 3:** LiveBridgeKeyboard (6 archivos) + LiveBridgeApp (6 archivos). Corregidos: skeletons duplicados, SWIFT_VERSION, plists sobrescritos por XcodeGen, Core duplicado en tests.
-- [x] **Fase 4 (local):** LiveBridgeUITests (7), mac_qa_pipeline.sh, deploy_iphone14.sh, audit_project.py, QA_REPORT.md.
-- [ ] **Fase 4b (Mac):** `bash Scripts/mac_qa_pipeline.sh` en verde.
-- [ ] **Fase 5:** Despliegue en el iPhone 14 por USB (checklist de 6 pasos en el walkthrough).
+- [x] **Fases 0–3:** reglas, arquitectura, léxico FTS5, Core, teclado y app.
+- [x] **Fase 4:** pruebas, scripts y auditoría local.
+- [x] **Fase 4b:** compilación y pruebas en las Mac de GitHub (`.github/workflows/ios-qa.yml`).
+- [ ] **Fase 5:** instalar en el iPhone con `Docs/INSTALAR_EN_IPHONE.md`.
+
+## Decisiones que conviene recordar
+- iOS no abre teclados de terceros en un campo junto a uno de contraseña: por eso «Pruebas» lo oculta.
+- La memoria de la app se mide sin XCUITest, que añade unos 3,5 MB. El tope de 35 MB no cambió.
+- Mantener pulsado ⇅ muestra la memoria del propio teclado.
+- Si GitHub cancela una tarea por falta de Macs: `gh run rerun <id> --failed`.
 
 ## Próximo Paso Atómico
-En la Mac: `git clone` del repo → `bash Scripts/mac_qa_pipeline.sh`. Si falla el build, leer solo
-la salida filtrada de `/tmp/build.log`, corregir el archivo indicado, volver a correr y hacer commit en verde.
+Instalar el `.ipa` en el iPhone y anotar la memoria que muestra ⇅. Si supera 35 MB o iOS cierra el teclado,
+reducir memoria antes de unir a `main`.

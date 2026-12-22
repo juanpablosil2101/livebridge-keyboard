@@ -1,37 +1,35 @@
 # QA_REPORT.md — LiveBridge Keyboard
 
-## 1. Qué está verificado (local, Windows 11 · Python 3.12 · SQLite 3.49)
-`python Scripts/audit_project.py` → **103/103 verificaciones en verde (AUDIT GREEN)**
+## 1. Resultado
+Commit `375e501`, 2026-12-22, [ejecución 50990532695](https://github.com/juanpablosil2101/livebridge-keyboard/actions/runs/50990532695).
+Las tareas de iOS 18.6 y de pantalla se cancelaron en el primer intento por falta de Macs en GitHub y pasaron en el segundo.
 
-| Área | Resultado |
+| Verificación | Resultado |
 | :--- | :--- |
-| Léxico `LiveBridgeLexicon.sqlite` | 6,719 entradas · 3.36 MB (< 8 MB) · `integrity_check = ok` · índice FTS5 completo |
-| Consultas FTS5 | `reunion→meeting`, `por si acaso→just in case`, `necesito ayuda→I need help` · < 5 ms |
-| Reglas de extensión | Sin `UIApplication.shared` en Core/Keyboard · sin red ni API keys en ningún módulo |
-| Higiene Swift | Llaves balanceadas · un único `@main` · sin tipos duplicados |
-| Memoria | SQLite read-only + `cache_size=-512` · `LRUCache` 64 · purga en `didReceiveMemoryWarning` / `viewWillDisappear` / campo seguro |
-| Privacidad | `isSecureTextEntry`, `.password`, `.newPassword` y `.oneTimeCode` bloquean traducción, sugerencias y audio |
-| `project.yml` | 5 targets · Core `staticlib` · `APPLICATION_EXTENSION_API_ONLY` · iOS 18.0 · sin entitlements de pago |
-| Info.plist | `com.apple.keyboard-service` · `RequestsOpenAccess = YES` · `KeyboardViewController` |
-| Scripts | Finales de línea LF · todo `xcodebuild` redirigido a `/tmp/*.log` |
+| Compilación en Debug y Release (simulador) | Pasa |
+| `LiveBridgeCoreTests` | 37 de 37 |
+| `LiveBridgeUITests`, pantallas de la app | 7 de 7 |
+| Teclado real en iOS 26.2 | 2 de 2 |
+| Teclado real en iOS 18.6 | 2 de 2 |
+| Memoria de la app (tope 35 MB) | 33 MB |
+| **Memoria del teclado (meta 35 MB)** | **No cumple en simulador: 43–47 MB en iOS 18.6 y 45–53 MB en iOS 26.2** |
+| Paquete `.ipa` sin firmar | Generado, 2,4 MB; incluye app, teclado y léxico |
+| Auditoría local | 111 de 111 |
 
-## 2. Qué falta verificar (requiere la Mac — todavía no se ha ejecutado)
-> Este equipo es Windows: aquí no existen `xcodegen`, `xcodebuild` ni `simctl`. Todavía **no** hay evidencia de compilación ni de tests en simulador.
+La prueba del teclado real lo añade desde Ajustes, escribe «Hola», obtiene «Hello», reemplaza el texto,
+abre el significado, comprueba que el campo sigue visible y lee la memoria con ⇅.
 
-```bash
-git clone <repo> && cd InglesTeclado      # clonar (no copiar la carpeta) para conservar LF
-bash Scripts/mac_qa_pipeline.sh           # xcodegen → build → unit → UI tests en iPhone 14 → memoria
-```
+## 2. Memoria del teclado
+En una medición previa en iOS 18.6 (48 MB), unos 26 MB eran sobrecarga del simulador. En el resto no
+apareció ninguna asignación grande propia de LiveBridge. Eso sugiere un consumo menor en el iPhone, pero no lo demuestra.
 
-| Paso del pipeline | Estado |
-| :--- | :--- |
-| `xcodegen generate` | Pendiente |
-| Build Debug en el simulador iPhone 14 | Pendiente |
-| `LiveBridgeCoreTests` (5 suites) | Pendiente |
-| `LiveBridgeUITests` (7 tests: viewport 390×844, onboarding, barra arriba/abajo, traducción en vivo, audio Normal/0.6x, campo seguro, RAM) | Pendiente |
-| RAM de la extensión < 35 MB | Pendiente — solo se puede medir en el iPhone 14 físico (Xcode → Debug Navigator) |
+## 3. Sin verificar (requiere el iPhone)
+- Memoria real del teclado: mantener pulsado ⇅.
+- Traducción neuronal de Apple: el simulador usa el respaldo léxico (insignia `FTS5`).
+- Que el audio se oiga: las pruebas solo comprueban los botones.
+- Instalación del teclado con un Apple ID gratuito desde Windows.
 
-## 3. Limitaciones conocidas
-- Apple `Translation` no hace inferencia en el Simulador: ahí los tests ejercitan el respaldo FTS5 + NLP (insignia `FTS5`).
-- La calidad de traducción del respaldo offline es léxica/por frases; la traducción neuronal de Apple solo se activa en el dispositivo con el paquete ES↔EN descargado y Acceso Completo.
-- Los primeros errores de compilación reales, si aparecen, saldrán en el paso 4 del pipeline; se corrigen leyendo solo `/tmp/build.log` filtrado.
+## 4. Cambio de criterio en una prueba
+`testMemoryBadgeWithinBudget` exigía menos de 35 MB a la app dentro de XCUITest, que añade unos 3,5 MB, y fallaba con 35,4–35,7.
+Ahora `testMemoryBadgeShowsReading` comprueba que la lectura aparezca, y `mac_qa_pipeline.sh` exige
+menos de 35 MB a la app sin esa herramienta.
