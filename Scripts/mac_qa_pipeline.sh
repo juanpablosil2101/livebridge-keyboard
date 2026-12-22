@@ -94,13 +94,16 @@ xcrun simctl bootstatus "$SIM_UDID" -b >/dev/null 2>&1
 
 # What iOS says about the extension while the test runs.
 xcrun simctl spawn "$SIM_UDID" log stream --level debug --style compact --predicate \
-  '(process == "LiveBridgeKeyboard" OR eventMessage CONTAINS[c] "com.livebridge.keyboard.extension") AND NOT process BEGINSWITH "LiveBridgeUITests" OR (process == "LiveBridgeApp" AND (category CONTAINS[c] "keyboard" OR category CONTAINS[c] "inputmode" OR eventMessage CONTAINS[c] "input mode" OR eventMessage CONTAINS[c] "inputMode"))' \
+  '(process == "LiveBridgeKeyboard" OR eventMessage CONTAINS[c] "com.livebridge.keyboard.extension") AND NOT process BEGINSWITH "LiveBridgeUITests"' \
   > /tmp/keyboard_syslog.log 2>&1 &
 SYSLOG=$!
 # Simulator processes are host processes: sample the extension while the test types.
 ( while true; do
     footprint LiveBridgeKeyboard > /tmp/keyboard_footprint.tmp 2>&1
-    if grep phys_footprint: /tmp/keyboard_footprint.tmp; then mv /tmp/keyboard_footprint.tmp /tmp/keyboard_footprint.log; fi
+    if grep phys_footprint: /tmp/keyboard_footprint.tmp; then mv /tmp/keyboard_footprint.tmp /tmp/keyboard_footprint.log
+      # Once, after a few samples: which allocations are ours.
+      SAMPLES=$((${SAMPLES:-0} + 1)); [ "$SAMPLES" -eq 5 ] && heap LiveBridgeKeyboard 2>/dev/null | head -n 70 > /tmp/keyboard_heap.log
+    fi
     sleep 2
   done ) > /tmp/keyboard_memory.log 2>/dev/null &
 SAMPLER=$!
@@ -108,7 +111,6 @@ SAMPLER=$!
 rm -rf /tmp/keyboard.xcresult /tmp/keyboard-shots; mkdir -p /tmp/keyboard-shots
 xcodebuild "${BUILD_FLAGS[@]}" -destination "$DEST" -resultBundlePath /tmp/keyboard.xcresult -only-testing:LiveBridgeUITests/KeyboardExtensionUITests test-without-building > /tmp/keyboard.log 2>&1
 KB_STATUS=$?
-grep -h "^PROBE" /tmp/keyboard.log
 if [ "$KB_STATUS" -eq 0 ]; then
   echo "KEYBOARD TEST PASSED: $(grep -cE "Test Case .* passed" /tmp/keyboard.log)"
 else

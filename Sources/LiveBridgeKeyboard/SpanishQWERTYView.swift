@@ -256,17 +256,19 @@ public struct SpanishQWERTYView: View {
             )
 
             // `🌐` Globe Key (advanceToNextInputMode)
-            Button(action: viewModel.onAdvanceInputMode) {
-                Image(systemName: "globe")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .frame(width: 38, height: keyHeight)
-                    .background(specialKeyColor, in: RoundedRectangle(cornerRadius: 5.5, style: .continuous))
-                    .shadow(color: keyShadowColor, radius: 0, x: 0, y: 1)
+            if viewModel.needsGlobeKey {
+                Button(action: viewModel.onAdvanceInputMode) {
+                    Image(systemName: "globe")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .frame(width: 38, height: keyHeight)
+                        .background(specialKeyColor, in: RoundedRectangle(cornerRadius: 5.5, style: .continuous))
+                        .shadow(color: keyShadowColor, radius: 0, x: 0, y: 1)
+                }
+                .buttonStyle(TactileKeyStyle())
+                .accessibilityLabel("Siguiente teclado")
+                .accessibilityIdentifier("key_globe")
             }
-            .buttonStyle(TactileKeyStyle())
-            .accessibilityLabel("Siguiente teclado")
-            .accessibilityIdentifier("key_globe")
 
             // `áéí` Quick Spanish Accents Toggle
             systemActionKey(

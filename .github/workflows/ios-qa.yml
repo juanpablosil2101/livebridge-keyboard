@@ -21,7 +21,7 @@ jobs:
           - { stage: keyboard, config: Release, os: "26.2" }
           - { stage: keyboard, config: Release, os: "18.6" }
           - { stage: unit, config: Debug }
-          - { stage: ui, config: Debug }
+          - { stage: ui, config: Release }
     runs-on: macos-15
     timeout-minutes: 60
     steps:

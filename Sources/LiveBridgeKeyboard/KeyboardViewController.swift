@@ -32,6 +32,13 @@ public final class KeyboardViewController: UIInputViewController {
         syncWithTextDocumentProxy()
     }
 
+    public override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        if viewModel.needsGlobeKey != needsInputModeSwitchKey {
+            viewModel.needsGlobeKey = needsInputModeSwitchKey
+        }
+    }
+
     public override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         viewModel.tearDown()

@@ -93,40 +93,6 @@ final class KeyboardExtensionUITests: XCTestCase {
         settings.terminate()
     }
 
-    // TEMP diagnostic: where does iOS agree to show the extension?
-    private func probe(_ name: String, _ target: XCUIApplication, _ field: XCUIElement) {
-        guard field.waitForExistence(timeout: 8) else { print("PROBE \(name): field missing"); return }
-        if !field.isHittable { target.swipeUp() }
-        field.tap()
-        let key = target.descendants(matching: .any)["key_h"].firstMatch
-        for round in 0..<4 {
-            let shown = key.waitForExistence(timeout: 4)
-            let globe = target.buttons
-                .matching(NSPredicate(format: "label IN {'Next keyboard', 'Teclado siguiente'}")).firstMatch
-            let next = globe.exists ? "\(globe.value ?? "-")" : "no globe"
-            print("PROBE \(name) #\(round): livebridge=\(shown) next=\(next)")
-            capture("probe-\(name)-\(round)")
-            if shown || !globe.exists { return }
-            globe.tap()
-        }
-    }
-
-    func testProbe() {
-        openTab("Pruebas")
-        probe("next-to-password", app, element("sandbox_system_keyboard_textfield"))
-        app.terminate()
-        app.launchArguments = ["-hidePasswordField"]
-        app.launch()
-        openTab("Pruebas")
-        probe("no-password", app, element("sandbox_system_keyboard_textfield"))
-        app.terminate()
-        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-        settings.launch()
-        if !settings.searchFields.firstMatch.waitForExistence(timeout: 3) { settings.swipeDown() }
-        probe("settings-search", settings, settings.searchFields.firstMatch)
-        settings.terminate()
-    }
-
     func testTypeTranslateAndReplaceWithKeyboardExtension() {
         let field = element("sandbox_system_keyboard_textfield")
         let appeared = openLiveBridgeKeyboard(in: field)

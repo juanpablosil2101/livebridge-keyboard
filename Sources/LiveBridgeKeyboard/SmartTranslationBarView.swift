@@ -105,7 +105,7 @@ public struct SmartTranslationBarView: View {
                             ))
                             .foregroundStyle(hasActiveTranslation ? Color.primary : Color.secondary)
                             .lineLimit(1)
-                            .truncationMode(.head)
+                            .truncationMode(hasActiveTranslation ? .head : .tail)
 
                         Spacer(minLength: 2)
 
@@ -279,7 +279,7 @@ public struct SmartTranslationBarView: View {
         if viewModel.isTranslating && !viewModel.activeSpanishSegment.isEmpty {
             return viewModel.activeSpanishSegment
         }
-        return "Escribe en español para traducir al inglés..."
+        return "Escribe en español…"
     }
 
     private var engineBadgeText: String? {

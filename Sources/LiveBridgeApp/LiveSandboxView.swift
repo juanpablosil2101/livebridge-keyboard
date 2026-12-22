@@ -22,6 +22,7 @@ public struct LiveSandboxView: View {
     @State private var systemKeyboardText: String = ""
     @State private var securePasswordText: String = ""
     @State private var simulateSecureFocus: Bool = false
+    @State private var showsPasswordField: Bool = false
 
     @State private var debouncer = DebounceController(defaultDelayNanoseconds: 350_000_000)
     @State private var translationResult: TranslationResult? = nil
@@ -464,8 +465,18 @@ public struct LiveSandboxView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
 
-                // TEMP diagnostic switch, see KeyboardExtensionUITests.testProbe.
-                if !ProcessInfo.processInfo.arguments.contains("-hidePasswordField") {
+                // iOS refuses third-party keyboards in text fields next to a password field,
+                // so it stays hidden until requested or LiveBridge could not be tried above.
+                Toggle("Mostrar campo de contraseña", isOn: $showsPasswordField)
+                    .font(.system(size: 13, weight: .medium))
+                    .tint(.green)
+                    .accessibilityIdentifier("sandbox_show_password_toggle")
+
+                if showsPasswordField {
+                    Text("Mientras esté visible, iOS usa su propio teclado también en el campo de arriba.")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
+
                     SecureField("Campo de contraseña (isSecureTextEntry)", text: $securePasswordText)
                         .textFieldStyle(.roundedBorder)
                         .textContentType(.password)

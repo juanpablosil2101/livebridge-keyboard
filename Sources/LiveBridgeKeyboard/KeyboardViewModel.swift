@@ -39,6 +39,8 @@ public final class KeyboardViewModel: ObservableObject {
     @Published public var shiftState: ShiftState = .shifted
     @Published public var showAccentStrip: Bool = false
     @Published public var activeAccentPopupKey: String? = nil
+    /// False when iOS already draws its own globe key below the keyboard.
+    @Published public var needsGlobeKey: Bool = true
 
     // MARK: - Live Context, Privacy & Translation State
 
