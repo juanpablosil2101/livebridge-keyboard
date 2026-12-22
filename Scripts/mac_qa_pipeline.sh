@@ -19,7 +19,9 @@ filter() { grep -E "error:|fatal error:|failed|TEST FAILED" "$1" | tail -n 40; }
 
 step "0. Toolchain audit"
 sw_vers 2>/dev/null | tr '\n' ' '; echo
-xcodebuild -version 2>/dev/null | head -n 1 || { echo "Xcode not found"; exit 1; }
+# Captured first: piping to `head` can kill xcodebuild with SIGPIPE and look like a failure.
+XCODE_VERSION=$(xcodebuild -version 2>/dev/null) || { echo "Xcode not found"; exit 1; }
+echo "${XCODE_VERSION%%$'\n'*}"
 if ! command -v xcodegen >/dev/null 2>&1; then
   echo "xcodegen missing -> installing with Homebrew"
   brew install xcodegen >/tmp/brew.log 2>&1 || { tail -n 20 /tmp/brew.log; exit 1; }
